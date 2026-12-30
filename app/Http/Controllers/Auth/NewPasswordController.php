@@ -49,6 +49,9 @@ class NewPasswordController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
+                    // Card 7599: a Google account linked while the address was never
+                    // verified isn't known to belong to the person resetting it.
+                    ...($user->email_verified_at === null ? ['google_id' => null] : []),
                 ])->save();
 
                 event(new PasswordReset($user));
