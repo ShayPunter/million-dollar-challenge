@@ -132,14 +132,21 @@ return [
     | Sign-up and password reset limits (card 5532)
     |--------------------------------------------------------------------------
     |
-    | Per IP address, for POST /register and POST /forgot-password
-    | (AppServiceProvider::configureAccountLimits).
+    | Per IP address, for POST /register, /forgot-password, /login and
+    | /reset-password (AppServiceProvider::configureAccountLimits). The last
+    | one is wrong passwords for one email address, from anywhere (LoginRequest).
     |
     */
 
     'account_limits' => [
         'register_per_hour' => (int) (env('AUTH_REGISTER_PER_HOUR') ?: 5),
         'password_resets_per_minute' => (int) (env('AUTH_PASSWORD_RESETS_PER_MINUTE') ?: 6),
+        'logins_per_minute' => (int) (env('AUTH_LOGINS_PER_MINUTE') ?: 20),
+        'new_passwords_per_minute' => (int) (env('AUTH_NEW_PASSWORDS_PER_MINUTE') ?: 10),
+        'wrong_passwords_per_hour' => (int) (env('AUTH_WRONG_PASSWORDS_PER_HOUR') ?: 50),
     ],
+
+    // Refuse new passwords that are in known leaks. Off in tests.
+    'leaked_password_check' => filter_var(env('AUTH_LEAKED_PASSWORD_CHECK', true), FILTER_VALIDATE_BOOL),
 
 ];

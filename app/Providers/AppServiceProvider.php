@@ -4,11 +4,15 @@ namespace App\Providers;
 
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\NotPwnedVerifier;
+use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,6 +34,25 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('viewAdmin', fn (User $user) => $user->isAdmin());
 
         $this->configureAccountLimits();
+        $this->configurePasswordRule();
+    }
+
+    /**
+     * Card 7605: for a password being set, never for one being used to log in.
+     * The leak check sends the first five characters of the password's hash to
+     * Have I Been Pwned. Without an answer the password is accepted.
+     */
+    private function configurePasswordRule(): void
+    {
+        Password::defaults(fn () => config('auth.leaked_password_check')
+            ? Password::min(10)->uncompromised()
+            : Password::min(10));
+
+        // The framework waits up to 30 seconds for that answer.
+        $this->app->extend(
+            UncompromisedVerifier::class,
+            fn ($verifier, $app) => new NotPwnedVerifier($app->make(HttpFactory::class), 3),
+        );
     }
 
     /**
@@ -58,5 +81,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(
             (int) (config('auth.account_limits.password_resets_per_minute') ?: 6),
         )->by('password-reset|'.$request->ip())->response($tooMany));
+
+        // Card 7605.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(
+            (int) (config('auth.account_limits.logins_per_minute') ?: 20),
+        )->by('login|'.$request->ip())->response($tooMany));
+
+        RateLimiter::for('new-password', fn (Request $request) => Limit::perMinute(
+            (int) (config('auth.account_limits.new_passwords_per_minute') ?: 10),
+        )->by('new-password|'.$request->ip())->response($tooMany));
     }
 }

@@ -44,6 +44,7 @@ class LoginRequest extends FormRequest
 
         if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
+            RateLimiter::hit(self::addressKey($this->string('email')), 3600);
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),
@@ -51,6 +52,7 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        RateLimiter::clear(self::addressKey($this->string('email')));
     }
 
     /**
@@ -60,13 +62,23 @@ class LoginRequest extends FormRequest
      */
     public function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        $wrongPerHour = (int) (config('auth.account_limits.wrong_passwords_per_hour') ?: 50);
+
+        $addressKey = self::addressKey($this->string('email'));
+
+        $key = match (true) {
+            RateLimiter::tooManyAttempts($addressKey, $wrongPerHour) => $addressKey,
+            RateLimiter::tooManyAttempts($this->throttleKey(), 5) => $this->throttleKey(),
+            default => null,
+        };
+
+        if ($key === null) {
             return;
         }
 
         event(new Lockout($this));
 
-        $seconds = RateLimiter::availableIn($this->throttleKey());
+        $seconds = RateLimiter::availableIn($key);
 
         throw ValidationException::withMessages([
             'email' => trans('auth.throttle', [
@@ -82,5 +94,14 @@ class LoginRequest extends FormRequest
     public function throttleKey(): string
     {
         return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+    }
+
+    /**
+     * Card 7605: wrong passwords for one address, from every IP address together.
+     * A password reset clears it.
+     */
+    public static function addressKey(string $email): string
+    {
+        return 'login-address|'.Str::transliterate(Str::lower($email));
     }
 }

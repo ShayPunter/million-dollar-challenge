@@ -14,8 +14,8 @@ function hardeningSignUp(string $email): array
     return [
         'name' => 'Test User',
         'email' => $email,
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'a-long-password',
+        'password_confirmation' => 'a-long-password',
     ];
 }
 
