@@ -71,3 +71,8 @@ Live: https://mymilliondollargrid.com/ (Laravel Forge, MariaDB).
   (config `auth.verification_required`) makes `hasVerifiedEmail()` true for everyone and stops the
   emails, without touching `email_verified_at`, which `isAdmin()` still checks. Registration sends
   the email synchronously, so broken mail in production = a 500 on sign-up: switch the flag off.
+- Limits: sign-in, sign-up and password limits are in `config/auth.php` (`account_limits`), how much one
+  account can add and how fast in `config/limits.php`. A new password needs 10 characters and is checked
+  against known leaks (`AUTH_LEAKED_PASSWORD_CHECK`, off in PHPUnit and E2E). `throttle` runs before
+  `HandleInertiaRequests`, so a limiter's redirect after a PUT or DELETE must be a 303 itself.
+- The "forgot password" mail is sent after the answer (`defer`), so a broken mailer is only in the log.

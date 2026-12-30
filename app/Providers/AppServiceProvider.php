@@ -35,6 +35,26 @@ class AppServiceProvider extends ServiceProvider
 
         $this->configureAccountLimits();
         $this->configurePasswordRule();
+        $this->configureUsageLimits();
+    }
+
+    /**
+     * Card 7614: changes per user, and views of the public grid per IP address.
+     */
+    private function configureUsageLimits(): void
+    {
+        $message = 'That was a lot of changes at once. Please wait a minute and try again.';
+
+        // 303, so the browser fetches the page after a PUT or DELETE too. Each form
+        // on the dashboard shows the error of its own field.
+        RateLimiter::for('changes', fn (Request $request) => Limit::perMinute(config('limits.changes_per_minute'))
+            ->by('changes|'.$request->user()->id)
+            ->response(fn () => back(303)->withErrors(
+                array_fill_keys(['name', 'amount', 'slug', 'title'], $message),
+            )));
+
+        RateLimiter::for('grid', fn (Request $request) => Limit::perMinute(config('limits.grid_views_per_minute'))
+            ->by('grid|'.$request->ip()));
     }
 
     /**

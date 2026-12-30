@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\Revenue;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class RevenueController extends Controller
 {
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'project_id' => 'required|exists:projects,id',
+            'project_id' => 'bail|required|integer|exists:projects,id',
             'amount' => 'required|numeric|min:0|max:9999999999.99',
         ]);
 
@@ -19,6 +20,12 @@ class RevenueController extends Controller
 
         if ($project->user_id !== $request->user()->id) {
             return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        if ($request->user()->revenues()->count() >= config('limits.revenues_per_user')) {
+            throw ValidationException::withMessages([
+                'amount' => 'You have reached the maximum number of income entries. Delete one to add another.',
+            ]);
         }
 
         $revenue = $request->user()->revenues()->create([
