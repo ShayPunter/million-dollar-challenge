@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class ProjectController extends Controller
 {
@@ -20,8 +21,14 @@ class ProjectController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|max:100',
+            'name' => 'required|string|max:255',
         ]);
+
+        if ($request->user()->projects()->count() >= config('limits.projects_per_user')) {
+            throw ValidationException::withMessages([
+                'name' => 'You have reached the maximum number of projects. Delete one to add another.',
+            ]);
+        }
 
         $project = $request->user()->projects()->create($validated);
 

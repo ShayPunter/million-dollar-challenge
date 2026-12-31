@@ -17,9 +17,9 @@ class UserPageController extends Controller
         }
 
         $validated = $request->validate([
-            'slug' => 'required|unique:user_pages|alpha_dash|min:3|max:50',
-            'title' => 'required|max:100',
-            'description' => 'required|max:1000',
+            'slug' => 'bail|required|string|alpha_dash|min:3|max:50|unique:user_pages',
+            'title' => 'required|string|max:255',
+            'description' => 'required|string|max:1000',
         ]);
 
         $page = $user->userPage()->create($validated);
@@ -29,11 +29,13 @@ class UserPageController extends Controller
 
     public function show($slug)
     {
-        $page = UserPage::where('slug', $slug)
-            ->with(['user.projects' => function ($query) {
-                $query->withSum('revenues', 'amount');
-            }])
-            ->firstOrFail();
+        $page = UserPage::where('slug', $slug)->with('user')->firstOrFail();
+
+        $projects = $page->user->projects()
+            ->withSum('revenues', 'amount')
+            ->orderBy('id')
+            ->limit(config('limits.projects_on_grid'))
+            ->get();
 
         $lastUpdate = $page->user->revenues()
             ->latest()
@@ -50,7 +52,7 @@ class UserPageController extends Controller
             'user' => [
                 'name' => $page->user->name,
             ],
-            'projects' => $page->user->projects->map(function ($project) {
+            'projects' => $projects->map(function ($project) {
                 return [
                     'id' => $project->id,
                     'name' => $project->name,

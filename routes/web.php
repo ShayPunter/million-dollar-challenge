@@ -35,9 +35,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    Route::delete('/profile/google', [ProfileController::class, 'unlinkGoogle'])->name('profile.google.destroy');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+// Card 7614: limits per user and per IP address (AppServiceProvider, config/limits.php).
+Route::middleware(['auth', 'verified', 'throttle:changes'])->group(function () {
     Route::post('/user-page', [UserPageController::class, 'store'])->name('user-page.store');
     Route::put('/user-page', [UserPageController::class, 'update'])->name('user-page.update');
 
@@ -54,7 +56,9 @@ Route::get('auth/google', [GoogleController::class, 'redirect'])
 Route::get('auth/google/callback', [GoogleController::class, 'callback'])
     ->name('google.callback');
 
-Route::get('/grid/{slug}', [UserPageController::class, 'show'])->name('public-page');
+Route::get('/grid/{slug}', [UserPageController::class, 'show'])
+    ->middleware('throttle:grid')
+    ->name('public-page');
 
 Route::get('/tos', function () {
     return Inertia::render('TOS');

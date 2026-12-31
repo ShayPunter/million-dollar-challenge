@@ -13,8 +13,8 @@ test('a password sign-up is sent a verification email', function () {
     $this->post('/register', [
         'name' => 'New Person',
         'email' => 'new-person@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'a-long-password',
+        'password_confirmation' => 'a-long-password',
     ]);
 
     $user = User::where('email', 'new-person@example.com')->firstOrFail();
@@ -69,8 +69,8 @@ test('with verification switched off, an unverified user gets in and no email is
     $this->post('/register', [
         'name' => 'New Person',
         'email' => 'new-person@example.com',
-        'password' => 'password',
-        'password_confirmation' => 'password',
+        'password' => 'a-long-password',
+        'password_confirmation' => 'a-long-password',
     ]);
     $this->get('/dashboard')->assertOk();
     $this->get('/profile')->assertInertia(fn ($page) => $page->where('mustVerifyEmail', false));

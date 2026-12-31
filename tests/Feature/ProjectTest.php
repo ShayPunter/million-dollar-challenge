@@ -25,11 +25,11 @@ test('a user can create a project', function () {
     expect($user->projects()->pluck('name')->all())->toBe(['Consulting']);
 });
 
-test('a project needs a name of at most 100 characters', function () {
+test('a project needs a name of at most 255 characters', function () {
     $user = User::factory()->create();
 
     $this->actingAs($user)->post('/projects', ['name' => ''])->assertSessionHasErrors('name');
-    $this->actingAs($user)->post('/projects', ['name' => str_repeat('a', 101)])->assertSessionHasErrors('name');
+    $this->actingAs($user)->post('/projects', ['name' => str_repeat('a', 256)])->assertSessionHasErrors('name');
     expect(Project::count())->toBe(0);
 });
 

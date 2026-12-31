@@ -33,12 +33,9 @@ class PasswordResetLinkController extends Controller
             'email' => 'required|email',
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
-        Password::sendResetLink(
-            $request->only('email')
-        );
+        // Card 7605: sent after the answer, so the wait is the same for every address.
+        $credentials = $request->only('email');
+        defer(fn () => rescue(fn () => Password::sendResetLink($credentials)));
 
         // Card 5532: the same answer whether or not the address has an account
         // (and when the broker throttles a repeat, which only follows a real send).
