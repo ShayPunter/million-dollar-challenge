@@ -69,3 +69,18 @@ test("a user cannot rename or delete another user's project", function () {
     expect($project->fresh()->name)->toBe('Theirs')
         ->and($project->revenues()->count())->toBe(1);
 });
+
+// Card 7676.
+test('a project that cannot be deleted keeps its income entries', function () {
+    $project = Project::factory()->create();
+    Revenue::factory()->count(2)->for($project)->create(['user_id' => $project->user_id]);
+    // Runs after the model's own step, which deletes the entries.
+    Project::deleting(fn () => throw new RuntimeException('No database'));
+
+    $this->actingAs($project->user)
+        ->delete("/projects/{$project->id}")
+        ->assertServerError();
+
+    expect($project->fresh())->not->toBeNull()
+        ->and($project->revenues()->count())->toBe(2);
+});

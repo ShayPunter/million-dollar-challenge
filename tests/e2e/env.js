@@ -45,3 +45,12 @@ export function seedGrid(slug, total) {
 
     return execSync(`php tests/e2e/seed-grid.php ${slug} ${total}`, { env, encoding: 'utf8' }).trim();
 }
+
+/** The admin (who can log in with `password`) and `count` older users. Returns the admin's email. */
+export function seedUsers(count, password) {
+    if (!Number.isInteger(count) || !/^[\w-]+$/.test(password)) {
+        throw new Error(`Unexpected users seed: ${count}`);
+    }
+
+    return execSync(`php tests/e2e/seed-users.php ${count} ${password}`, { env, encoding: 'utf8' }).trim();
+}

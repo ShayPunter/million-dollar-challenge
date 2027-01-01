@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class ProjectController extends Controller
@@ -56,8 +57,8 @@ class ProjectController extends Controller
             abort(403);
         }
 
-        // This will automatically delete associated revenues if you've set up the cascade
-        $project->delete();
+        // Card 7676: the model deletes the project's income entries first. All or nothing.
+        DB::transaction(fn () => $project->delete());
 
         return redirect()->back();
     }

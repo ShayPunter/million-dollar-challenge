@@ -7,9 +7,10 @@
 |
 | mymilliondollargrid.com sits behind Cloudflare, so the address PHP sees is
 | Cloudflare's edge, not the visitor. Trusting Cloudflare's ranges makes
-| $request->ip() the visitor again (from X-Forwarded-For, which Cloudflare
-| appends to), so the sign-up, password-reset and login limits hit one
-| visitor, not everyone on an edge. If Forge's nginx already restores the
+| $request->ip() the visitor again, so the sign-up, password-reset and login
+| limits hit one visitor, not everyone on an edge. The address comes from
+| CF-Connecting-IP, which the VisitorAddressFromCloudflare middleware puts
+| in X-Forwarded-For (card 8379). If Forge's nginx already restores the
 | visitor address, REMOTE_ADDR isn't Cloudflare's and nothing here applies.
 | Only X-Forwarded-For and X-Forwarded-Proto are trusted (bootstrap/app.php):
 | Cloudflare passes a visitor's own X-Forwarded-Host through untouched.

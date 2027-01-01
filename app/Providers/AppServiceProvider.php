@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\ClientNetwork;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Client\Factory as HttpFactory;
@@ -55,7 +56,7 @@ class AppServiceProvider extends ServiceProvider
             )));
 
         RateLimiter::for('grid', fn (Request $request) => Limit::perMinute(config('limits.grid_views_per_minute'))
-            ->by('grid|'.$request->ip()));
+            ->by('grid|'.ClientNetwork::of($request->ip())));
     }
 
     /**
@@ -88,20 +89,20 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(
             (int) (config('auth.account_limits.register_per_hour') ?: 5),
-        )->by('register|'.$request->ip())->response($tooMany));
+        )->by('register|'.ClientNetwork::of($request->ip()))->response($tooMany));
 
         RateLimiter::for('password-reset', fn (Request $request) => Limit::perMinute(
             (int) (config('auth.account_limits.password_resets_per_minute') ?: 6),
-        )->by('password-reset|'.$request->ip())->response($tooMany));
+        )->by('password-reset|'.ClientNetwork::of($request->ip()))->response($tooMany));
 
         // Card 7605.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(
             (int) (config('auth.account_limits.logins_per_minute') ?: 20),
-        )->by('login|'.$request->ip())->response($tooMany));
+        )->by('login|'.ClientNetwork::of($request->ip()))->response($tooMany));
 
         RateLimiter::for('new-password', fn (Request $request) => Limit::perMinute(
             (int) (config('auth.account_limits.new_passwords_per_minute') ?: 10),
-        )->by('new-password|'.$request->ip())->response($tooMany));
+        )->by('new-password|'.ClientNetwork::of($request->ip()))->response($tooMany));
     }
 
     /**

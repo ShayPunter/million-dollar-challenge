@@ -13,6 +13,7 @@ use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class RegisteredUserController extends Controller
 {
@@ -43,9 +44,18 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        event(new Registered($user));
-
         Auth::login($user);
+
+        // Card 7676: this sends the verification email. The account exists by now, so without
+        // that email the visitor goes to the page that can send a new one.
+        try {
+            event(new Registered($user));
+        } catch (Throwable $e) {
+            report($e);
+
+            return redirect(route('verification.notice', absolute: false))
+                ->with('status', 'verification-link-failed');
+        }
 
         return redirect(route('dashboard', absolute: false));
     }

@@ -1,26 +1,34 @@
 <script setup>
-import { computed, ref } from 'vue'
-import { Head } from '@inertiajs/vue3'
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import TextInput from '@/Components/TextInput.vue'
 
 const props = defineProps({
-    users: Array,
+    users: Object,
+    search: String,
     stats: Object,
 })
 
-const search = ref('')
+// The server searches all users, a moment after the last key press.
+const term = ref(props.search)
+let timer = null
 
-const filteredUsers = computed(() => {
-    const term = search.value.trim().toLowerCase()
-    if (!term) return props.users
+watch(term, () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+        const search = term.value.trim()
 
-    return props.users.filter(user =>
-        [user.name, user.email, user.page?.slug, user.page?.title]
-            .filter(Boolean)
-            .some(value => value.toLowerCase().includes(term))
-    )
+        router.get(route('admin'), search ? { search } : {}, {
+            only: ['users', 'search'],
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        })
+    }, 300)
 })
+
+onBeforeUnmount(() => clearTimeout(timer))
 
 const formatNumber = (value) => {
     return new Intl.NumberFormat('en-US').format(value)
@@ -83,11 +91,11 @@ const formatDate = (date) => {
                         <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-100">
                             Users
                             <span class="text-sm font-normal text-gray-500 dark:text-gray-400">
-                                ({{ filteredUsers.length }})
+                                ({{ formatNumber(users.total) }})
                             </span>
                         </h3>
                         <TextInput
-                            v-model="search"
+                            v-model="term"
                             type="search"
                             class="w-full sm:w-72"
                             placeholder="Search name, email or page"
@@ -108,7 +116,7 @@ const formatDate = (date) => {
                             </thead>
                             <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                 <tr
-                                    v-for="user in filteredUsers"
+                                    v-for="user in users.data"
                                     :key="user.id"
                                     class="text-gray-900 dark:text-gray-100"
                                 >
@@ -141,7 +149,7 @@ const formatDate = (date) => {
                                     <td class="px-4 py-3 text-right">${{ formatNumber(user.totalRevenue) }}</td>
                                     <td class="px-4 py-3 whitespace-nowrap">{{ formatDate(user.createdAt) }}</td>
                                 </tr>
-                                <tr v-if="filteredUsers.length === 0">
+                                <tr v-if="users.data.length === 0">
                                     <td colspan="6" class="px-4 py-8 text-center text-gray-500 dark:text-gray-400">
                                         No users found.
                                     </td>
@@ -149,6 +157,30 @@ const formatDate = (date) => {
                             </tbody>
                         </table>
                     </div>
+
+                    <nav
+                        v-if="users.lastPage > 1"
+                        aria-label="Pages of users"
+                        class="p-4 flex items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400"
+                    >
+                        <Link
+                            v-if="users.previousUrl"
+                            :href="users.previousUrl"
+                            class="text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                            Previous
+                        </Link>
+                        <span v-else>Previous</span>
+                        <span>Page {{ users.currentPage }} of {{ users.lastPage }}</span>
+                        <Link
+                            v-if="users.nextUrl"
+                            :href="users.nextUrl"
+                            class="text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                            Next
+                        </Link>
+                        <span v-else>Next</span>
+                    </nav>
                 </div>
             </div>
         </div>

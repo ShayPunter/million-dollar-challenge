@@ -78,7 +78,12 @@ Live: https://mymilliondollargrid.com/ (Laravel Forge, MariaDB).
   and grid-page routes need `verified`, the profile doesn't. `MAIL_VERIFICATION_REQUIRED=false`
   (config `auth.verification_required`) makes `hasVerifiedEmail()` true for everyone and stops the
   emails, without touching `email_verified_at`, which `isAdmin()` still checks. Registration sends
-  the email synchronously, so broken mail in production = a 500 on sign-up: switch the flag off.
+  the email synchronously. If that fails, the visitor lands signed in on `/verify-email` with a message (#7676);
+  the "resend" button there still gives a 500 when mail is broken.
+- Signed-in pages (#7674): `NoStoreForSignedIn` sends `no-store`, their Inertia history is encrypted and logging
+  out clears it. `auth.user` holds four fields only: add a field in `HandleInertiaRequests` when a page needs it.
+- The visitor's address comes from Cloudflare's own header (`VisitorAddressFromCloudflare`, #8379). A limit per
+  visitor uses `ClientNetwork::of($request->ip())`, so an IPv6 /64 network counts once.
 - Limits: sign-in, sign-up and password limits are in `config/auth.php` (`account_limits`), how much one
   account can add and how fast in `config/limits.php`. A new password needs 10 characters and is checked
   against known leaks (`AUTH_LEAKED_PASSWORD_CHECK`, off in PHPUnit and E2E). `throttle` runs before
