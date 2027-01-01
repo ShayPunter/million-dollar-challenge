@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\NoStoreForSignedIn;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\VisitorAddressFromCloudflare;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -28,12 +30,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Card 5703: Cloudflare's ranges are in config/trustedproxy.php. Not
         // X-Forwarded-Host: Cloudflare passes a visitor's own one through.
+        // Card 8379: the visitor's address is the one in Cloudflare's own header.
+        $middleware->prepend(VisitorAddressFromCloudflare::class);
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
 
         $middleware->web(append: [
             // Card 5532: a password change or reset signs out every other
             // session (and remember-me cookie) of that account.
             AuthenticateSession::class,
+            NoStoreForSignedIn::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);
