@@ -83,4 +83,6 @@ Live: https://mymilliondollargrid.com/ (Laravel Forge, MariaDB).
   account can add and how fast in `config/limits.php`. A new password needs 10 characters and is checked
   against known leaks (`AUTH_LEAKED_PASSWORD_CHECK`, off in PHPUnit and E2E). `throttle` runs before
   `HandleInertiaRequests`, so a limiter's redirect after a PUT or DELETE must be a 303 itself.
+- The site only answers on the names in `config/app.php` `hosts` and the one in `APP_URL`; any other gets a 400.
+  A new domain goes there first. The check is off in `local` and `testing`.
 - The "forgot password" mail is sent after the answer (`defer`), so a broken mailer is only in the log.

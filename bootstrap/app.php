@@ -16,6 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Card 7648: only these exact names (config/app.php). Off in local and testing.
+        $middleware->trustHosts(at: fn () => array_map(
+            fn (string $host) => '^'.preg_quote($host).'$',
+            array_filter([...config('app.hosts'), parse_url((string) config('app.url'), PHP_URL_HOST)]),
+        ), subdomains: false);
+
         // Card 5533: HSTS, frame-ancestors, Referrer-Policy and friends on
         // every response, error pages included.
         $middleware->append(SecurityHeaders::class);
