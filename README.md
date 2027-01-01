@@ -7,12 +7,12 @@ Log revenue against your projects, and share a public page of your grid at `/gri
 
 ## Stack
 
-Laravel 12 (PHP 8.2+) · Inertia.js + Vue 3 · Tailwind CSS · Vite · MariaDB in production ·
+Laravel 13 (PHP 8.3+) · Inertia.js + Vue 3 · Tailwind CSS · Vite · MariaDB in production ·
 Google sign-in via Laravel Socialite · Pest for tests · Playwright for end-to-end tests.
 
 ## Development
 
-Requirements: PHP 8.2+ (with `pdo_sqlite` for tests), Composer, Node 20+.
+Requirements: PHP 8.3+ (with `pdo_sqlite` for tests), Composer, Node 20+.
 
 ```bash
 composer install
