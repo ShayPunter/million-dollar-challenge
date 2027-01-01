@@ -4,6 +4,7 @@ use App\Http\Controllers\GoogleController;
 use App\Models\User;
 use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\GoogleProvider;
 use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -126,4 +127,23 @@ test('a returning Google user is found by Google id and keeps their password', f
     $user->refresh();
     expect($user->password)->toBe($passwordHash)
         ->and($user->email_verified_at)->not->toBeNull();
+});
+
+// Card 7632: Google sign-in uses Socialite's own provider, no extra package.
+test('the sign-in button goes to Google and asks for the name and email only', function () {
+    config(['services.google' => [
+        'client_id' => 'client-id',
+        'client_secret' => 'client-secret',
+        'redirect' => 'http://localhost/auth/google/callback',
+    ]]);
+
+    $url = $this->get('/auth/google')->assertRedirect()->headers->get('Location');
+    parse_str(parse_url($url, PHP_URL_QUERY), $query);
+
+    expect($url)->toStartWith('https://accounts.google.com/o/oauth2/auth?')
+        ->and($query['client_id'])->toBe('client-id')
+        ->and($query['redirect_uri'])->toBe('http://localhost/auth/google/callback')
+        ->and($query['scope'])->toBe('openid profile email')
+        ->and($query['state'])->toBe(session('state'))
+        ->and(Socialite::driver('google'))->toBeInstanceOf(GoogleProvider::class);
 });
