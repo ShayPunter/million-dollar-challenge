@@ -19,6 +19,9 @@ export const env = {
     CACHE_STORE: 'array',
     QUEUE_CONNECTION: 'sync',
     MAIL_MAILER: 'array',
+    // One server process. From Laravel 13 on, several (.env.example asks for 4) run in a
+    // group of their own that Playwright can't stop, and the run never ends.
+    PHP_CLI_SERVER_WORKERS: '1',
 };
 
 /**
