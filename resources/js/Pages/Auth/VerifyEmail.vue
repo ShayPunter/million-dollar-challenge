@@ -45,8 +45,8 @@ const verificationLinkSent = computed(
             v-if="status === 'verification-link-failed'"
             role="alert"
         >
-            Your account is ready, but we couldn't send the email. Please send
-            yourself a new link below.
+            Your account is ready, but we couldn't send the email. Please try
+            again in a few minutes with the button below.
         </div>
 
         <InputError class="mb-4" :message="form.errors.verification" />

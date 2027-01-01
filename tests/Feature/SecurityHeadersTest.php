@@ -11,6 +11,8 @@ function assertSecurityHeaders(TestResponse $response): void
 {
     $response->assertHeader('Strict-Transport-Security', 'max-age=31536000');
     $response->assertHeader('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'");
+    expect($response->headers->get('Content-Security-Policy-Report-Only'))
+        ->toMatch("/^script-src 'self' 'nonce-[A-Za-z0-9]{40}'; font-src 'self'$/");
     $response->assertHeader('X-Content-Type-Options', 'nosniff');
     $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     $response->assertHeader('Permissions-Policy', SecurityHeaders::PERMISSIONS_POLICY);
@@ -41,4 +43,29 @@ test('a signed-in page carries the security headers', function () {
 
     $response->assertOk();
     assertSecurityHeaders($response);
+});
+
+// Card 7652.
+test('every script of a page carries the nonce of its own response', function () {
+    $nonces = [];
+
+    foreach (['/', '/login'] as $uri) {
+        $response = $this->get($uri)->assertOk();
+        preg_match("/'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy-Report-Only'), $match);
+        preg_match_all('/<script\b[^>]*>/', $response->getContent(), $scripts);
+        // The page's data is not a script the browser runs.
+        $tags = array_filter($scripts[0], fn (string $tag) => ! str_contains($tag, 'application/json'));
+
+        expect(count($tags))->toBeGreaterThan(1);
+        foreach ($tags as $tag) {
+            expect($tag)->toContain('nonce="'.$match[1].'"');
+        }
+        $nonces[] = $match[1];
+    }
+
+    expect($nonces[0])->not->toBe($nonces[1]);
+});
+
+test('a page loads no fonts or styles from elsewhere', function () {
+    $this->get('/')->assertOk()->assertDontSee('fonts.bunny.net', false);
 });
