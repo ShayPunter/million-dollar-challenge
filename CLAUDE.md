@@ -15,6 +15,14 @@ Live: https://mymilliondollargrid.com/ (Laravel Forge, MariaDB).
 | Build | `npm run build` |
 | E2E | `npm run build && npm run test:e2e` |
 
+## Packages
+
+- A new version must be 7 days old: `.npmrc` (npm 11.10 and newer), `cooldown` in `dependabot.yml` and
+  `policy.cooldown` in `composer.json` (Composer 2.11 and newer; older ones ignore it, so check the
+  dates in the `composer.lock` diff by hand). Only a version that fixes a known security problem may skip
+  the wait, for that one package, and the PR names the problem.
+- Every production package must install on PHP 8.3, the oldest version the server may run. CI uses it.
+
 ## Layout
 
 - `routes/web.php`: all routes (no separate API routes file).
