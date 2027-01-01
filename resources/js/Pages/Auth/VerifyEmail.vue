@@ -40,6 +40,15 @@ const verificationLinkSent = computed(
             provided during registration.
         </div>
 
+        <div
+            class="mb-4 text-sm font-medium text-red-600 dark:text-red-400"
+            v-if="status === 'verification-link-failed'"
+            role="alert"
+        >
+            Your account is ready, but we couldn't send the email. Please send
+            yourself a new link below.
+        </div>
+
         <InputError class="mb-4" :message="form.errors.verification" />
 
         <form @submit.prevent="submit">
