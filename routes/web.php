@@ -33,9 +33,15 @@ Route::get('/admin', AdminController::class)
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::delete('/profile/google', [ProfileController::class, 'unlinkGoogle'])->name('profile.google.destroy');
+
+    // Card 7609: per account (AppServiceProvider).
+    Route::middleware('throttle:account')->group(function () {
+        Route::patch('/profile', [ProfileController::class, 'update'])
+            ->middleware('throttle:email-change')
+            ->name('profile.update');
+        Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+        Route::delete('/profile/google', [ProfileController::class, 'unlinkGoogle'])->name('profile.google.destroy');
+    });
 });
 
 // Card 7614: limits per user and per IP address (AppServiceProvider, config/limits.php).

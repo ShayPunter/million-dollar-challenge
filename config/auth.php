@@ -136,6 +136,10 @@ return [
     | /reset-password (AppServiceProvider::configureAccountLimits). The last
     | one is wrong passwords for one email address, from anywhere (LoginRequest).
     |
+    | The second group is per account (card 7609): the forms that ask for the
+    | current password, new email addresses, and verification mails. The last
+    | one counts mails to one address, whichever account asks for them.
+    |
     */
 
     'account_limits' => [
@@ -144,6 +148,12 @@ return [
         'logins_per_minute' => (int) (env('AUTH_LOGINS_PER_MINUTE') ?: 20),
         'new_passwords_per_minute' => (int) (env('AUTH_NEW_PASSWORDS_PER_MINUTE') ?: 10),
         'wrong_passwords_per_hour' => (int) (env('AUTH_WRONG_PASSWORDS_PER_HOUR') ?: 50),
+
+        'account_changes_per_minute' => (int) (env('AUTH_ACCOUNT_CHANGES_PER_MINUTE') ?: 6),
+        'email_changes_per_day' => (int) (env('AUTH_EMAIL_CHANGES_PER_DAY') ?: 5),
+        'verification_mails_per_minute' => (int) (env('AUTH_VERIFICATION_MAILS_PER_MINUTE') ?: 6),
+        'verification_mails_per_day' => (int) (env('AUTH_VERIFICATION_MAILS_PER_DAY') ?: 15),
+        'verification_mails_per_address_per_day' => (int) (env('AUTH_VERIFICATION_MAILS_PER_ADDRESS_PER_DAY') ?: 10),
     ],
 
     // Refuse new passwords that are in known leaks. Off in tests.

@@ -56,6 +56,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Host names (card 7648)
+    |--------------------------------------------------------------------------
+    |
+    | The names the site answers on, besides the one in APP_URL. Links in mails
+    | use the name of the request. They are written here and not in .env, so a
+    | wrong APP_URL can't take the site down. A new domain goes here first.
+    |
+    */
+
+    'hosts' => ['mymilliondollargrid.com', 'www.mymilliondollargrid.com'],
+
+    /*
+    |--------------------------------------------------------------------------
     | Admin Emails
     |--------------------------------------------------------------------------
     |

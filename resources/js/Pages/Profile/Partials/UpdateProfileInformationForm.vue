@@ -126,6 +126,11 @@ const submit = () => {
                 >
                     A new verification link has been sent to your email address.
                 </div>
+
+                <InputError
+                    class="mt-2"
+                    :message="$page.props.errors.verification"
+                />
             </div>
 
             <div class="flex items-center gap-4">

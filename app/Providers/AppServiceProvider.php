@@ -34,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('viewAdmin', fn (User $user) => $user->isAdmin());
 
         $this->configureAccountLimits();
+        $this->configureSignedInLimits();
         $this->configurePasswordRule();
         $this->configureUsageLimits();
     }
@@ -81,18 +82,9 @@ class AppServiceProvider extends ServiceProvider
      */
     private function configureAccountLimits(): void
     {
-        $tooMany = function (Request $request, array $headers) {
-            $minutes = max(1, (int) ceil(((int) ($headers['Retry-After'] ?? 60)) / 60));
-
-            return back()
-                ->withInput($request->only('name', 'email'))
-                ->withErrors([
-                    'email' => trans_choice(
-                        'Too many attempts. Please try again in :count minute.|Too many attempts. Please try again in :count minutes.',
-                        $minutes,
-                    ),
-                ]);
-        };
+        $tooMany = fn (Request $request, array $headers) => back()
+            ->withInput($request->only('name', 'email'))
+            ->withErrors(['email' => $this->tooManyMessage($headers)]);
 
         RateLimiter::for('register', fn (Request $request) => Limit::perHour(
             (int) (config('auth.account_limits.register_per_hour') ?: 5),
@@ -110,5 +102,69 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('new-password', fn (Request $request) => Limit::perMinute(
             (int) (config('auth.account_limits.new_passwords_per_minute') ?: 10),
         )->by('new-password|'.$request->ip())->response($tooMany));
+    }
+
+    /**
+     * Card 7609: per account, for the forms that ask for the current password, for
+     * changing the email address and for verification mails.
+     */
+    private function configureSignedInLimits(): void
+    {
+        // 303, so the browser fetches the page after a PUT, PATCH or DELETE too.
+        $tooMany = fn (string $field) => fn (Request $request, array $headers) => back(303)
+            ->withErrors([$field => $this->tooManyMessage($headers)]);
+
+        // One count for all of these forms. Each shows the error at its own field.
+        RateLimiter::for('account', fn (Request $request) => Limit::perMinute(config('auth.account_limits.account_changes_per_minute'))
+            ->by('account|'.$request->user()->id)
+            ->response($tooMany(match ($request->route()->getName()) {
+                'profile.update' => 'email',
+                'password.update' => 'current_password',
+                'profile.google.destroy' => 'google_password',
+                default => 'password',
+            })));
+
+        // Counts only when the address really changed, so a new name or a typo is free.
+        RateLimiter::for('email-change', function (Request $request) use ($tooMany) {
+            if ($request->input('email') === $request->user()->email) {
+                return Limit::none();
+            }
+
+            return Limit::perDay(config('auth.account_limits.email_changes_per_day'))
+                ->by('email-change|'.$request->user()->id)
+                ->after(fn () => $request->user()?->wasChanged('email') ?? false)
+                ->response($tooMany('email'));
+        });
+
+        RateLimiter::for('verification-mail', function (Request $request) use ($tooMany) {
+            $user = $request->user();
+            $limits = config('auth.account_limits');
+
+            return array_map(fn (Limit $limit) => $limit->response($tooMany('verification')), [
+                Limit::perMinute($limits['verification_mails_per_minute'])->by('verification-mail|minute|'.$user->id),
+                Limit::perDay($limits['verification_mails_per_day'])->by('verification-mail|day|'.$user->id),
+                // Whichever account it is asked from.
+                Limit::perDay($limits['verification_mails_per_address_per_day'])
+                    ->by('verification-mail|address|'.strtolower($user->email)),
+            ]);
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $headers  of the answer a limiter would give
+     */
+    private function tooManyMessage(array $headers): string
+    {
+        $minutes = max(1, (int) ceil(((int) ($headers['Retry-After'] ?? 60)) / 60));
+
+        return $minutes > 60
+            ? trans_choice(
+                'Too many attempts. Please try again in :count hour.|Too many attempts. Please try again in :count hours.',
+                (int) ceil($minutes / 60),
+            )
+            : trans_choice(
+                'Too many attempts. Please try again in :count minute.|Too many attempts. Please try again in :count minutes.',
+                $minutes,
+            );
     }
 }
