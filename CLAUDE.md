@@ -80,7 +80,7 @@ Live: https://mymilliondollargrid.com/ (Laravel Forge, MariaDB).
   emails, without touching `email_verified_at`, which `isAdmin()` still checks. Registration sends
   the email synchronously. If that fails, the visitor lands signed in on `/verify-email` with a message (#7676),
   and the "resend" buttons show one too. The error is in the log.
-- Scripts and fonts come from this site only (#7652): `SecurityHeaders` sends that rule as report-only for now.
+- Scripts and fonts come from this site only (#7652): `SecurityHeaders` sends that rule, except while `npm run dev` runs.
   An inline script needs `Vite::cspNonce()`. Figtree's files are in `resources/fonts`, its CSS in `fonts.css`.
 - Signed-in pages (#7674): `NoStoreForSignedIn` sends `no-store`, their Inertia history is encrypted and logging
   out clears it. `auth.user` holds four fields only: add a field in `HandleInertiaRequests` when a page needs it.

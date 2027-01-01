@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { seedGrid, seedUsers } from './env.js';
 
-// Card 7652: scripts and fonts come from this site only. The rule is report-only, so a
-// violation is an event in the page and breaks nothing: these tests listen for it.
+// Card 7652: scripts and fonts come from this site only. Whatever
+// the browser blocks is an event in the page: these tests listen for it.
 
 const password = 'correct-horse-battery';
 
@@ -49,13 +49,14 @@ test('no page needs a script or font from elsewhere', async ({ page }) => {
     await expect(page.frameLocator('#grid').getByText('Seeded grid').first()).toBeVisible();
     expect(violations).toEqual([]);
 
-    // The control: a script without the nonce is noticed.
+    // The control: a script without the nonce is blocked.
     await page.evaluate(() => {
         const script = document.createElement('script');
         script.textContent = 'window.notOurs = true';
         document.body.append(script);
     });
     await expect.poll(() => violations).toEqual(['script-src-elem inline on /tos']);
+    expect(await page.evaluate(() => window.notOurs)).toBeUndefined();
 });
 
 test('the text is drawn in Figtree from this site', async ({ page }) => {

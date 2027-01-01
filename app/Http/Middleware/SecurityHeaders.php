@@ -19,9 +19,9 @@ use Symfony\Component\HttpFoundation\Response;
  * - frame-ancestors 'self': the home page frames a live grid
  *   (/grid/shaypunter) from this site. Other sites still can't frame it, as
  *   with nginx's SAMEORIGIN today.
- * - Scripts and fonts from this site only (card 7652): report-only for now, so the
- *   browser console names what would be blocked and nothing is. The inline scripts of
- *   the page (Ziggy's @routes, Vite's prefetch) carry the nonce of their response.
+ * - Scripts and fonts from this site only (card 7652). The inline scripts of the page
+ *   (Ziggy's @routes, Vite's prefetch) carry the nonce of their response. Left out while
+ *   `npm run dev` runs, which serves both from its own port.
  */
 class SecurityHeaders
 {
@@ -43,8 +43,8 @@ class SecurityHeaders
         // A year, no includeSubDomains and no preload yet (card 5533).
         // Browsers ignore it on plain-http responses, so local dev is unaffected.
         $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
-        $response->headers->set('Content-Security-Policy', self::CONTENT_SECURITY_POLICY);
-        $response->headers->set('Content-Security-Policy-Report-Only', sprintf(self::SCRIPTS_AND_FONTS, $nonce));
+        $response->headers->set('Content-Security-Policy', self::CONTENT_SECURITY_POLICY
+            .(Vite::isRunningHot() ? '' : '; '.sprintf(self::SCRIPTS_AND_FONTS, $nonce)));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', self::PERMISSIONS_POLICY);
