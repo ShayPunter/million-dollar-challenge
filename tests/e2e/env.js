@@ -12,6 +12,7 @@ export const env = {
     APP_ENV: 'testing',
     APP_DEBUG: 'true',
     AUTH_LEAKED_PASSWORD_CHECK: 'false',
+    BCRYPT_ROUNDS: '4',
     APP_URL: `http://127.0.0.1:${port}`,
     DB_CONNECTION: 'sqlite',
     DB_DATABASE: dbPath,

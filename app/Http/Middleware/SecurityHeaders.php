@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Vite;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -18,13 +19,15 @@ use Symfony\Component\HttpFoundation\Response;
  * - frame-ancestors 'self': the home page frames a live grid
  *   (/grid/shaypunter) from this site. Other sites still can't frame it, as
  *   with nginx's SAMEORIGIN today.
- * - No full CSP yet: Ziggy's @routes is an inline script, so script-src would
- *   need a nonce on every page. Only the directives that need no allow-list
- *   are set.
+ * - Scripts and fonts from this site only (card 7652): report-only for now, so the
+ *   browser console names what would be blocked and nothing is. The inline scripts of
+ *   the page (Ziggy's @routes, Vite's prefetch) carry the nonce of their response.
  */
 class SecurityHeaders
 {
     public const CONTENT_SECURITY_POLICY = "base-uri 'self'; object-src 'none'; frame-ancestors 'self'";
+
+    private const SCRIPTS_AND_FONTS = "script-src 'self' 'nonce-%s'; font-src 'self'";
 
     public const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
 
@@ -33,12 +36,15 @@ class SecurityHeaders
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $nonce = Vite::useCspNonce();
+
         $response = $next($request);
 
         // A year, no includeSubDomains and no preload yet (card 5533).
         // Browsers ignore it on plain-http responses, so local dev is unaffected.
         $response->headers->set('Strict-Transport-Security', 'max-age=31536000');
         $response->headers->set('Content-Security-Policy', self::CONTENT_SECURITY_POLICY);
+        $response->headers->set('Content-Security-Policy-Report-Only', sprintf(self::SCRIPTS_AND_FONTS, $nonce));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', self::PERMISSIONS_POLICY);

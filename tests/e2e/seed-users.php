@@ -14,7 +14,8 @@ $app->make(Kernel::class)->bootstrap();
 
 [$count, $password] = [(int) $argv[1], $argv[2]];
 
-// smoke.spec.js may have registered this address without Google.
+// smoke.spec.js registers this address itself, so a spec that uses this file runs after it (by
+// name), and finds that account here.
 $admin = User::firstOrNew(['email' => config('app.admin_emails')[0]]);
 $admin->forceFill([
     'name' => 'E2E Admin',

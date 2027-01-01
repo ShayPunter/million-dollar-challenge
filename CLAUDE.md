@@ -78,8 +78,10 @@ Live: https://mymilliondollargrid.com/ (Laravel Forge, MariaDB).
   and grid-page routes need `verified`, the profile doesn't. `MAIL_VERIFICATION_REQUIRED=false`
   (config `auth.verification_required`) makes `hasVerifiedEmail()` true for everyone and stops the
   emails, without touching `email_verified_at`, which `isAdmin()` still checks. Registration sends
-  the email synchronously. If that fails, the visitor lands signed in on `/verify-email` with a message (#7676);
-  the "resend" button there still gives a 500 when mail is broken.
+  the email synchronously. If that fails, the visitor lands signed in on `/verify-email` with a message (#7676),
+  and the "resend" buttons show one too. The error is in the log.
+- Scripts and fonts come from this site only (#7652): `SecurityHeaders` sends that rule as report-only for now.
+  An inline script needs `Vite::cspNonce()`. Figtree's files are in `resources/fonts`, its CSS in `fonts.css`.
 - Signed-in pages (#7674): `NoStoreForSignedIn` sends `no-store`, their Inertia history is encrypted and logging
   out clears it. `auth.user` holds four fields only: add a field in `HandleInertiaRequests` when a page needs it.
 - The visitor's address comes from Cloudflare's own header (`VisitorAddressFromCloudflare`, #8379). A limit per
