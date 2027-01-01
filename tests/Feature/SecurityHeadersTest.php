@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\SecurityHeaders;
 use App\Models\User;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Testing\TestResponse;
 
 // Card 5533: every response carries the security headers, sent by the app
@@ -10,9 +11,9 @@ use Illuminate\Testing\TestResponse;
 function assertSecurityHeaders(TestResponse $response): void
 {
     $response->assertHeader('Strict-Transport-Security', 'max-age=31536000');
-    $response->assertHeader('Content-Security-Policy', "base-uri 'self'; object-src 'none'; frame-ancestors 'self'");
-    expect($response->headers->get('Content-Security-Policy-Report-Only'))
-        ->toMatch("/^script-src 'self' 'nonce-[A-Za-z0-9]{40}'; font-src 'self'$/");
+    expect($response->headers->get('Content-Security-Policy'))
+        ->toMatch("/^base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'nonce-[A-Za-z0-9]{40}'; font-src 'self'$/");
+    $response->assertHeaderMissing('Content-Security-Policy-Report-Only');
     $response->assertHeader('X-Content-Type-Options', 'nosniff');
     $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     $response->assertHeader('Permissions-Policy', SecurityHeaders::PERMISSIONS_POLICY);
@@ -51,7 +52,7 @@ test('every script of a page carries the nonce of its own response', function ()
 
     foreach (['/', '/login'] as $uri) {
         $response = $this->get($uri)->assertOk();
-        preg_match("/'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy-Report-Only'), $match);
+        preg_match("/'nonce-([^']+)'/", $response->headers->get('Content-Security-Policy'), $match);
         preg_match_all('/<script\b[^>]*>/', $response->getContent(), $scripts);
         // The page's data is not a script the browser runs.
         $tags = array_filter($scripts[0], fn (string $tag) => ! str_contains($tag, 'application/json'));
@@ -64,6 +65,18 @@ test('every script of a page carries the nonce of its own response', function ()
     }
 
     expect($nonces[0])->not->toBe($nonces[1]);
+});
+
+test('the dev server may serve scripts and fonts from its own port', function () {
+    $hot = tempnam(sys_get_temp_dir(), 'hot');
+    file_put_contents($hot, 'http://localhost:5173');
+    Vite::useHotFile($hot);
+
+    try {
+        $this->get('/version')->assertHeader('Content-Security-Policy', SecurityHeaders::CONTENT_SECURITY_POLICY);
+    } finally {
+        unlink($hot);
+    }
 });
 
 test('a page loads no fonts or styles from elsewhere', function () {
