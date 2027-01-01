@@ -127,6 +127,15 @@ const submit = () => {
                     A new verification link has been sent to your email address.
                 </div>
 
+                <div
+                    v-if="status === 'verification-link-failed'"
+                    class="mt-2 text-sm font-medium text-red-600 dark:text-red-400"
+                    role="alert"
+                >
+                    We couldn't send the email. Please try again in a few
+                    minutes.
+                </div>
+
                 <InputError
                     class="mt-2"
                     :message="$page.props.errors.verification"
